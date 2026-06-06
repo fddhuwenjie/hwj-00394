@@ -4,12 +4,14 @@ const net = require('net');
 const url = require('url');
 const { EventEmitter } = require('events');
 const storage = require('./storage');
+const breakpointMod = require('./breakpoint');
 
 class ProxyServer extends EventEmitter {
   constructor(options = {}) {
     super();
     this.port = options.port || 8888;
     this.mockRules = options.mockRules || [];
+    this.enableBreakpoints = options.enableBreakpoints !== false;
     this.server = null;
   }
 
@@ -137,9 +139,9 @@ class ProxyServer extends EventEmitter {
     for (const [key, value] of parsedUrl.searchParams.entries()) {
       queryParams[key] = value;
     }
-    const requestHeaders = { ...req.headers };
-    const reqBodyBuffer = await this.getBody(req);
-    const reqBodyStr = this.bodyToString(reqBodyBuffer, requestHeaders);
+    let requestHeaders = { ...req.headers };
+    let reqBodyBuffer = await this.getBody(req);
+    let reqBodyStr = this.bodyToString(reqBodyBuffer, requestHeaders);
 
     const requestData = {
       method,
@@ -152,9 +154,79 @@ class ProxyServer extends EventEmitter {
     let responseData;
     const mockRule = this.matchMockRule(targetUrl, method);
 
-    if (mockRule) {
+    if (this.enableBreakpoints) {
+      const breakpoints = breakpointMod.getRuntimeBreakpoints();
+      const matchedBp = breakpointMod.matchBreakpoint(breakpoints, targetUrl, method);
+      if (matchedBp) {
+        const bpRequestData = { method, url: targetUrl, headers: requestHeaders, body: reqBodyStr };
+        if (matchedBp.action === 'interactive') {
+          const bpResult = await breakpointMod.interactiveBreakpoint(bpRequestData);
+          if (bpResult.action === 'drop') {
+            res.writeHead(499, { 'Content-Type': 'text/plain' });
+            res.end('Request Dropped by Breakpoint');
+            const duration = Date.now() - startTime;
+            const droppedRecord = {
+              method, url: targetUrl,
+              requestHeaders: bpResult.headers || requestHeaders,
+              requestBody: bpResult.body !== undefined ? bpResult.body : reqBodyStr,
+              statusCode: 499, responseHeaders: {}, responseBody: 'Dropped',
+              duration, timestamp: startTime,
+              mocked: false, mockRule: null,
+              requestSize: Buffer.byteLength(bpResult.body || reqBodyStr || ''),
+              responseSize: 0,
+              dropped: true, breakpoint: matchedBp.name
+            };
+            const saved = storage.addRequest(droppedRecord);
+            this.emit('request', saved);
+            return;
+          } else if (bpResult.action === 'respond') {
+            const r = bpResult.response;
+            res.writeHead(r.statusCode, r.headers || {});
+            res.end(r.body || '');
+            responseData = {
+              statusCode: r.statusCode,
+              headers: r.headers || {},
+              body: r.body || '',
+              mocked: true,
+              mockRule: `Breakpoint: ${matchedBp.name}`
+            };
+          } else if (bpResult.action === 'forward') {
+            requestHeaders = bpResult.headers || requestHeaders;
+            reqBodyStr = bpResult.body !== undefined ? bpResult.body : reqBodyStr;
+            reqBodyBuffer = Buffer.from(reqBodyStr || '', 'utf-8');
+          }
+        } else if (matchedBp.action === 'custom' && matchedBp.customResponse) {
+          const r = matchedBp.customResponse;
+          res.writeHead(r.statusCode || 200, r.headers || {});
+          res.end(r.body || '');
+          responseData = {
+            statusCode: r.statusCode || 200,
+            headers: r.headers || {},
+            body: r.body || '',
+            mocked: true,
+            mockRule: `Breakpoint: ${matchedBp.name}`
+          };
+        } else if (matchedBp.action === 'drop') {
+          res.writeHead(499, { 'Content-Type': 'text/plain' });
+          res.end('Request Dropped');
+          const duration = Date.now() - startTime;
+          const droppedRecord = {
+            method, url: targetUrl, requestHeaders, requestBody: reqBodyStr,
+            statusCode: 499, responseHeaders: {}, responseBody: 'Dropped',
+            duration, timestamp: startTime, mocked: false, mockRule: null,
+            requestSize: reqBodyBuffer.length, responseSize: 0,
+            dropped: true, breakpoint: matchedBp.name
+          };
+          const saved = storage.addRequest(droppedRecord);
+          this.emit('request', saved);
+          return;
+        }
+      }
+    }
+
+    if (mockRule && !responseData) {
       responseData = await this.handleMockResponse(req, res, mockRule, requestData);
-    } else {
+    } else if (!responseData) {
       try {
         delete requestHeaders['proxy-connection'];
         delete requestHeaders['connection'];

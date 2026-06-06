@@ -12,6 +12,11 @@ const replay = require('./replay');
 const stats = require('./stats');
 const mock = require('./mock');
 const exporter = require('./exporter');
+const diff = require('./diff');
+const session = require('./session');
+const breakpointMod = require('./breakpoint');
+const diffApi = require('./diff-api');
+const benchmark = require('./benchmark');
 
 const program = new Command();
 
@@ -287,6 +292,158 @@ program
     storage.saveRequests(demoRequests);
     console.log(chalk.green(`✅ 已生成 ${demoRequests.length} 条演示请求记录`));
     console.log(chalk.gray('可运行: node netspy.js stats 查看统计'));
+  });
+
+program
+  .command('diff')
+  .description('对比两条请求记录的差异 (Unified Diff)')
+  .argument('[id1]', '第一条请求ID')
+  .argument('[id2]', '第二条请求ID')
+  .option('-s, --scope <scope>', '对比范围: all/request/response', 'all')
+  .option('--list-same [pattern]', '列出同一接口的多次调用(可指定URL正则)')
+  .option('-d, --domain <pattern>', '按域名过滤 (用于 --list-same)')
+  .option('-m, --method <method>', '按方法过滤 (用于 --list-same)')
+  .action((id1, id2, options) => {
+    if (options.listSame !== undefined) {
+      diff.listSameInterface(options.listSame === true ? undefined : options.listSame, options);
+      return;
+    }
+    if (!id1 || !id2) {
+      console.log(chalk.yellow('请提供两条请求ID，或使用 --list-same 查看可对比的接口'));
+      console.log(chalk.gray('示例: node netspy.js diff <id1> <id2>'));
+      console.log(chalk.gray('示例: node netspy.js diff --list-same'));
+      return;
+    }
+    diff.diffRequests(id1, id2, { scope: options.scope });
+  });
+
+program
+  .command('record')
+  .description('开始录制请求序列为一个 Session')
+  .option('-n, --name <name>', 'Session 名称')
+  .action((options) => {
+    session.startRecording(options.name);
+  });
+
+program
+  .command('stop-record')
+  .description('结束当前录制并保存 Session')
+  .option('-n, --name <name>', '保存时重命名 Session')
+  .action((options) => {
+    session.stopRecording(options.name);
+  });
+
+program
+  .command('sessions')
+  .description('Session 列表管理')
+  .option('--list', '列出所有 Session (默认)')
+  .option('--describe <name>', '查看 Session 详情')
+  .option('--play <name>', '按原始时间间隔回放 Session')
+  .option('--speed <factor>', '回放速度倍率 (默认 1.0)', '1.0')
+  .option('--no-keep-timing', '不保留原始时间间隔，立即连续发送')
+  .option('-H, --header <header>', '附加请求头 (key:value，可多次)', (val, acc) => { acc.push(val); return acc; }, [])
+  .option('--rename <oldName>', '重命名 Session (配合 --to)')
+  .option('--to <newName>', '新名称')
+  .option('--delete <name>', '删除 Session')
+  .option('--export <name>', '导出 Session 为 JSON 文件')
+  .option('-o, --output <path>', '导出路径')
+  .action(async (options) => {
+    if (options.describe) {
+      session.describeSession(options.describe);
+    } else if (options.play) {
+      await session.playSession(options.play, {
+        speed: options.speed,
+        keepTiming: options.keepTiming !== false,
+        header: options.header
+      });
+    } else if (options.rename && options.to) {
+      session.renameSession(options.rename, options.to);
+    } else if (options.delete) {
+      session.deleteSession(options.delete);
+    } else if (options.export) {
+      session.exportSession(options.export, options.output);
+    } else {
+      session.listSessions();
+    }
+  });
+
+program
+  .command('breakpoint')
+  .description('断点调试 - 管理请求断点规则')
+  .option('--list', '列出所有断点 (默认)')
+  .option('--add', '添加新断点')
+  .option('-n, --name <name>', '断点名称')
+  .option('-u, --url <pattern>', 'URL 匹配模式 (支持 regex: 前缀)')
+  .option('-m, --method <method>', 'HTTP 方法过滤')
+  .option('-a, --action <action>', '命中断点后的动作: interactive/custom/drop', 'interactive')
+  .option('--enable <id>', '启用断点')
+  .option('--disable <id>', '禁用断点')
+  .option('--delete <id>', '删除断点')
+  .action((options) => {
+    if (options.add) {
+      if (!options.url) {
+        console.log(chalk.yellow('请使用 -u 指定 URL 匹配模式'));
+        return;
+      }
+      breakpointMod.addBreakpoint({
+        name: options.name,
+        urlPattern: options.url,
+        method: options.method,
+        action: options.action
+      });
+    } else if (options.enable) {
+      breakpointMod.toggleBreakpoint(options.enable, true);
+    } else if (options.disable) {
+      breakpointMod.toggleBreakpoint(options.disable, false);
+    } else if (options.delete) {
+      breakpointMod.removeBreakpoint(options.delete);
+    } else {
+      breakpointMod.listBreakpoints();
+    }
+  });
+
+program
+  .command('diff-api')
+  .description('对比两个时间段内相同接口的响应结构差异 (JSON Schema)')
+  .option('--from-a <timestamp>', '时间段A起始时间 (毫秒时间戳)')
+  .option('--to-a <timestamp>', '时间段A结束时间')
+  .option('--from-b <timestamp>', '时间段B起始时间 (毫秒时间戳)')
+  .option('--to-b <timestamp>', '时间段B结束时间')
+  .option('-u, --url <pattern>', '按 URL 正则过滤')
+  .option('-d, --domain <pattern>', '按域名过滤')
+  .option('-m, --method <method>', '按方法过滤')
+  .action((options) => {
+    diffApi.diffAPIs(options);
+  });
+
+program
+  .command('benchmark')
+  .description('性能基准测试 - 对指定请求进行压力测试')
+  .argument('[id]', '请求记录ID')
+  .option('-n, --total <number>', '总请求数', '10')
+  .option('-c, --concurrency <number>', '并发数', '1')
+  .option('-H, --header <header>', '修改/附加请求头 (可多次)', (val, acc) => { acc.push(val); return acc; }, [])
+  .option('-b, --body <body>', '修改请求体')
+  .option('-v, --verbose', '显示详细进度')
+  .option('--ab <idB>', 'A/B 测试模式: 与另一个请求ID对比')
+  .option('--total-a <number>', 'A组总请求数')
+  .option('--total-b <number>', 'B组总请求数')
+  .action(async (id, options) => {
+    if (options.ab) {
+      if (!id) {
+        console.log(chalk.yellow('请提供请求ID'));
+        return;
+      }
+      await benchmark.runABTest(id, options.ab, options);
+    } else {
+      if (!id) {
+        console.log(chalk.yellow('请提供请求ID'));
+        console.log(chalk.gray('示例: node netspy.js benchmark <id> -n 100 -c 10'));
+        console.log(chalk.gray('A/B测试: node netspy.js benchmark <idA> --ab <idB> -n 50'));
+        return;
+      }
+      await benchmark.runBenchmark(id, options);
+    }
   });
 
 function generateDemoRequests() {

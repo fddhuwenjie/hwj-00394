@@ -1,0 +1,208 @@
+[
+  {
+    "id": "demo_1717646400000_1",
+    "timestamp": 1717646400000,
+    "method": "GET",
+    "url": "https://api.example.com/users",
+    "requestHeaders": {
+      "accept": "application/json",
+      "user-agent": "NetSpy/1.0",
+      "authorization": "Bearer demo-token"
+    },
+    "requestBody": "",
+    "statusCode": 200,
+    "responseHeaders": {
+      "content-type": "application/json",
+      "x-response-time": "120ms"
+    },
+    "responseBody": "[{\"id\":1,\"name\":\"Alice\",\"email\":\"alice@example.com\"},{\"id\":2,\"name\":\"Bob\",\"email\":\"bob@example.com\"}]",
+    "duration": 120,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 0,
+    "responseSize": 120
+  },
+  {
+    "id": "demo_1717646460000_2",
+    "timestamp": 1717646460000,
+    "method": "POST",
+    "url": "https://api.example.com/users",
+    "requestHeaders": {
+      "content-type": "application/json",
+      "authorization": "Bearer demo-token"
+    },
+    "requestBody": "{\"name\":\"Charlie\",\"email\":\"charlie@example.com\"}",
+    "statusCode": 201,
+    "responseHeaders": {
+      "content-type": "application/json",
+      "location": "/users/3"
+    },
+    "responseBody": "{\"id\":3,\"name\":\"Charlie\",\"email\":\"charlie@example.com\"}",
+    "duration": 340,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 50,
+    "responseSize": 60
+  },
+  {
+    "id": "demo_1717646520000_3",
+    "timestamp": 1717646520000,
+    "method": "GET",
+    "url": "https://api.example.com/users/1",
+    "requestHeaders": {
+      "accept": "application/json"
+    },
+    "requestBody": "",
+    "statusCode": 200,
+    "responseHeaders": {
+      "content-type": "application/json"
+    },
+    "responseBody": "{\"id\":1,\"name\":\"Alice\",\"email\":\"alice@example.com\",\"role\":\"admin\"}",
+    "duration": 85,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 0,
+    "responseSize": 75
+  },
+  {
+    "id": "demo_1717646580000_4",
+    "timestamp": 1717646580000,
+    "method": "GET",
+    "url": "https://api.example.com/orders?status=pending&page=1",
+    "requestHeaders": {
+      "accept": "application/json"
+    },
+    "requestBody": "",
+    "statusCode": 200,
+    "responseHeaders": {
+      "content-type": "application/json"
+    },
+    "responseBody": "{\"total\":5,\"page\":1,\"orders\":[{\"id\":\"ORD001\",\"amount\":99.99}]}",
+    "duration": 520,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 0,
+    "responseSize": 68
+  },
+  {
+    "id": "demo_1717646640000_5",
+    "timestamp": 1717646640000,
+    "method": "POST",
+    "url": "https://api.example.com/login",
+    "requestHeaders": {
+      "content-type": "application/json"
+    },
+    "requestBody": "{\"username\":\"test\",\"password\":\"wrongpassword\"}",
+    "statusCode": 401,
+    "responseHeaders": {
+      "content-type": "application/json"
+    },
+    "responseBody": "{\"error\":\"Unauthorized\",\"message\":\"用户名或密码错误\"}",
+    "duration": 210,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 45,
+    "responseSize": 62
+  },
+  {
+    "id": "demo_1717646700000_6",
+    "timestamp": 1717646700000,
+    "method": "GET",
+    "url": "https://static.example.com/assets/app.js",
+    "requestHeaders": {
+      "accept": "*/*",
+      "referer": "https://example.com/"
+    },
+    "requestBody": "",
+    "statusCode": 200,
+    "responseHeaders": {
+      "content-type": "application/javascript",
+      "cache-control": "public, max-age=3600"
+    },
+    "responseBody": "// 压缩后的JavaScript内容，约150KB\nfunction App(){return React.createElement(\"div\",null,\"Hello World\")}",
+    "duration": 1500,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 0,
+    "responseSize": 150000
+  },
+  {
+    "id": "demo_1717646760000_7",
+    "timestamp": 1717646760000,
+    "method": "GET",
+    "url": "https://api.example.com/items?page=1&limit=20",
+    "requestHeaders": {},
+    "requestBody": "",
+    "statusCode": 200,
+    "responseHeaders": {
+      "content-type": "application/json"
+    },
+    "responseBody": "{\"items\":[{\"id\":1,\"name\":\"Item 1\"}],\"page\":1,\"hasMore\":false}",
+    "duration": 430,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 0,
+    "responseSize": 58
+  },
+  {
+    "id": "demo_1717646820000_8",
+    "timestamp": 1717646820000,
+    "method": "DELETE",
+    "url": "https://api.example.com/users/999",
+    "requestHeaders": {
+      "authorization": "Bearer demo-token"
+    },
+    "requestBody": "",
+    "statusCode": 404,
+    "responseHeaders": {
+      "content-type": "application/json"
+    },
+    "responseBody": "{\"error\":\"Not Found\",\"message\":\"用户不存在\"}",
+    "duration": 95,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 0,
+    "responseSize": 48
+  },
+  {
+    "id": "demo_1717646880000_9",
+    "timestamp": 1717646880000,
+    "method": "PUT",
+    "url": "https://api.example.com/users/1",
+    "requestHeaders": {
+      "content-type": "application/json"
+    },
+    "requestBody": "{\"name\":\"Alice Updated\"}",
+    "statusCode": 500,
+    "responseHeaders": {
+      "content-type": "text/plain"
+    },
+    "responseBody": "Internal Server Error - 数据库连接超时",
+    "duration": 1800,
+    "mocked": false,
+    "mockRule": null,
+    "requestSize": 30,
+    "responseSize": 36
+  },
+  {
+    "id": "demo_1717646940000_10",
+    "timestamp": 1717646940000,
+    "method": "GET",
+    "url": "https://api.example.com/api/user/profile",
+    "requestHeaders": {
+      "accept": "application/json"
+    },
+    "requestBody": "",
+    "statusCode": 200,
+    "responseHeaders": {
+      "content-type": "application/json",
+      "X-Custom-Header": "NetSpy-Mock"
+    },
+    "responseBody": "{\"id\":1001,\"name\":\"Mock User\",\"email\":\"mock@example.com\",\"timestamp\":\"1717646940000\"}",
+    "duration": 500,
+    "mocked": true,
+    "mockRule": "示例-模拟用户信息接口",
+    "requestSize": 0,
+    "responseSize": 100
+  }
+]

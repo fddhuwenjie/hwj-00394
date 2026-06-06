@@ -1,0 +1,89 @@
+[
+  {
+    "name": "示例-模拟用户信息接口",
+    "urlPattern": "regex:.*/api/user/.*",
+    "method": "GET",
+    "delay": 500,
+    "response": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Custom-Header": "NetSpy-Mock"
+      },
+      "body": "{\n  \"id\": 1001,\n  \"name\": \"Mock User\",\n  \"email\": \"mock@example.com\",\n  \"timestamp\": \"${timestamp}\",\n  \"requestedMethod\": \"${method}\",\n  \"requestedUrl\": \"${url}\",\n  \"userAgent\": \"${header.user-agent}\"\n}"
+    }
+  },
+  {
+    "name": "示例-模拟登录接口",
+    "urlPattern": "/api/login",
+    "method": "POST",
+    "delay": 1000,
+    "response": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\n  \"success\": true,\n  \"token\": \"mock_token_${timestamp}\",\n  \"expiresIn\": 3600,\n  \"user\": {\n    \"id\": 1,\n    \"username\": \"admin\"\n  }\n}"
+    }
+  },
+  {
+    "name": "示例-模拟订单列表接口",
+    "urlPattern": "regex:.*/api/orders.*",
+    "method": "GET",
+    "delay": 300,
+    "response": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\n  \"total\": 100,\n  \"page\": ${query.page|1},\n  \"pageSize\": ${query.limit|20},\n  \"orders\": [\n    {\n      \"id\": \"ORD-${timestamp}\",\n      \"status\": \"pending\",\n      \"amount\": 99.99\n    }\n  ]\n}"
+    }
+  },
+  {
+    "name": "示例-模拟404废弃接口",
+    "urlPattern": "regex:.*/api/legacy/.*",
+    "response": {
+      "status": 404,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\n  \"error\": \"Not Found\",\n  \"code\": 404,\n  \"message\": \"该接口已废弃，请使用新版API\"\n}"
+    }
+  },
+  {
+    "name": "示例-模拟服务器错误(带延迟)",
+    "urlPattern": "/api/error",
+    "delay": 2000,
+    "response": {
+      "status": 500,
+      "headers": {
+        "Content-Type": "text/plain"
+      },
+      "body": "Internal Server Error - 模拟服务器异常"
+    }
+  },
+  {
+    "name": "示例-模拟慢接口",
+    "urlPattern": "/api/slow",
+    "delay": 5000,
+    "response": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "{\n  \"success\": true,\n  \"message\": \"这是一个5秒延迟的慢接口\",\n  \"delayedBy\": 5000\n}"
+    }
+  },
+  {
+    "name": "示例-模拟302重定向",
+    "urlPattern": "/api/redirect",
+    "response": {
+      "status": 302,
+      "headers": {
+        "Location": "https://example.com/new-location",
+        "Content-Type": "text/html"
+      },
+      "body": "<html><body>Redirecting...</body></html>"
+    }
+  }
+]

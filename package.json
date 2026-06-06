@@ -1,0 +1,19 @@
+{
+  "name": "netspy",
+  "version": "1.0.0",
+  "description": "终端HTTP流量分析工具（本地代理模式）",
+  "main": "netspy.js",
+  "bin": {
+    "netspy": "./netspy.js"
+  },
+  "scripts": {
+    "start": "node netspy.js"
+  },
+  "keywords": ["http", "proxy", "monitor", "debug", "traffic"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "commander": "^11.1.0"
+  }
+}
